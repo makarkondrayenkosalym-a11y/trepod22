@@ -32,8 +32,8 @@
 GitHub Actions автоматически собирает мод при push в `main`.
 
 1. Открой вкладку **Actions** этого репозитория.
-2. Выбери успешный запуск **Build Trepod** и скачай artifact `Trepod-1.0.0`.
-3. Установи GeckoLib для Forge 1.20.1 и положи `Trepod-1.0.0.jar` в папку `mods`.
+2. Выбери успешный запуск **Build Trepod** и скачай artifact `Trepod-1.0.1`.
+3. Установи GeckoLib для Forge 1.20.1 и положи `Trepod-1.0.1.jar` в папку `mods`.
 
 Локальная сборка из корня проекта: `gradle --no-daemon build`. Готовый JAR появится в `build/libs/`.
 
