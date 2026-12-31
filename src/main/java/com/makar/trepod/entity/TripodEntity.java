@@ -9,9 +9,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -25,15 +25,14 @@ public final class TripodEntity extends PathfinderMob implements GeoEntity {
     private static final RawAnimation WALK =
             RawAnimation.begin().thenLoop("animation.tripod.walk");
 
-    // A giant machine should turn like a heavy object, not snap toward every
-    // path node. This cap also prevents path recalculations from spinning it.
+    // A giant machine turns slowly instead of snapping toward every path node.
     private static final float MAX_BODY_TURN_PER_TICK = 3.0F;
-    private static final double MIN_TURN_SPEED_SQR = 0.0025D;
 
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 
     public TripodEntity(EntityType<? extends PathfinderMob> entityType, Level level) {
         super(entityType, level);
+        this.moveControl = new HeavyMoveControl(this);
         this.setPersistenceRequired();
     }
 
@@ -56,24 +55,6 @@ public final class TripodEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-
-        // Use the actual travel direction and approach it gradually. Do not
-        // rotate while standing still: a blocked path must not make the body
-        // spin around its vertical axis.
-        if (!this.level().isClientSide && this.isAlive()) {
-            Vec3 motion = this.getDeltaMovement();
-            if (motion.horizontalDistanceSqr() > MIN_TURN_SPEED_SQR) {
-                float desiredYaw = (float) (Mth.atan2(motion.z, motion.x) * Mth.RAD_TO_DEG) - 90.0F;
-                float stableYaw = Mth.approachDegrees(
-                        this.getYRot(),
-                        desiredYaw,
-                        MAX_BODY_TURN_PER_TICK
-                );
-                this.setYRot(stableYaw);
-                this.setYBodyRot(stableYaw);
-                this.setYHeadRot(stableYaw);
-            }
-        }
 
         if (!this.level().isClientSide
                 && this.isAlive()
@@ -108,5 +89,20 @@ public final class TripodEntity extends PathfinderMob implements GeoEntity {
                         ? state.setAndContinue(WALK)
                         : state.setAndContinue(IDLE)
         ));
+    }
+
+    private static final class HeavyMoveControl extends MoveControl {
+        private HeavyMoveControl(Mob mob) {
+            super(mob);
+        }
+
+        @Override
+        protected float rotlerp(float currentYaw, float targetYaw, float vanillaMaxTurn) {
+            return super.rotlerp(
+                    currentYaw,
+                    targetYaw,
+                    Math.min(vanillaMaxTurn, MAX_BODY_TURN_PER_TICK)
+            );
+        }
     }
 }
